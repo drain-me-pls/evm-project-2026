@@ -82,13 +82,12 @@ cmake --build build --config Release
 Сервер проверяет очередь и допустимость действий, затем отправляет обновлённые
 `LOBBY_STATE` и `GAME_STATE`. Подробности — в [описании протокола](docs/protocol.md).
 
-PowerShell-тесты сервера запускаются на Windows: запусти сервер, затем в другом
-окне PowerShell из корня проекта выполни:
+Python-тесты сервера запускаются на Windows: запусти сервер, затем в терминале из корня проекта выполни:
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\end-turn.ps1
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\attack.ps1
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\game-over.ps1
+```
+py -3 -m tests.end-turn --port 2024
+py -3 -m tests.attack --port 2024
+py -3 -m tests.game-over --port 2024
 ```
 
 ## Структура проекта
