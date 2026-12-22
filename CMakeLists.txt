@@ -44,6 +44,7 @@ add_executable(
     graphics/raylib_basic_window.cpp
     graphics/client_network.cpp
     src/client/client_state.cpp
+    src/common/character_definition.cpp
 )
 target_include_directories(game-client PRIVATE src src/utils third_party)
 target_link_libraries(game-client PRIVATE raylib)
@@ -54,6 +55,7 @@ add_executable(
     src/server/net.cpp
     src/server/lobby.cpp
     src/server/game.cpp
+    src/common/character_definition.cpp
 )
 target_include_directories(game-server PRIVATE src src/utils third_party)
 

@@ -8,6 +8,7 @@
 struct Client {
   SOCKET socket = INVALID_SOCKET;
   std::string player_name;
+  int character_id = 0;
   bool ready = false;
   std::string pending;
 };

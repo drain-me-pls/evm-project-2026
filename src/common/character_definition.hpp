@@ -15,4 +15,5 @@ class CharacterCatalog {
 public:
     static const std::vector<CharacterDefinition>& getAll();
     static const CharacterDefinition* findById(int id);
+    static std::string toString(const CharacterDefinition& c);
 };
