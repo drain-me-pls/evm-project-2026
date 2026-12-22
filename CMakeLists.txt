@@ -57,6 +57,13 @@ add_executable(
     src/server/game.cpp
     src/common/character_definition.cpp
 )
+
+add_custom_command(TARGET game-client POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/music"
+        "$<TARGET_FILE_DIR:game-client>/music"
+)
+
 target_include_directories(game-server PRIVATE src src/utils third_party)
 
 if(WIN32)

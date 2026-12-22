@@ -115,7 +115,28 @@ int main(int argc, char *argv[]) {
   InitWindow(800, 450, "ToDA 3");
   SetTargetFPS(60);
   InitAudioDevice();
+  SetMasterVolume(1.0f);
   Music music = LoadMusicStream("music/music.mp3");
+
+  struct GameSounds {
+    Sound click, move, attack, end_turn, ready;
+    Sound match_start, victory, defeat, abort, error;
+    bool loaded = false;
+  };
+
+  GameSounds sounds{};
+  sounds.click = LoadSound("music/sounds/click.wav");
+  sounds.move = LoadSound("music/sounds/move.wav");
+  sounds.attack = LoadSound("music/sounds/attack.wav");
+  sounds.end_turn = LoadSound("music/sounds/end_turn.wav");
+  sounds.ready = LoadSound("music/sounds/ready.wav");
+  sounds.match_start = LoadSound("music/sounds/match_start.wav");
+  sounds.victory = LoadSound("music/sounds/victory.wav");
+  sounds.defeat = LoadSound("music/sounds/defeat.wav");
+  sounds.abort = LoadSound("music/sounds/abort.wav");
+  sounds.error = LoadSound("music/sounds/error.wav");
+  sounds.loaded = IsSoundValid(sounds.click) || IsSoundValid(sounds.move);
+  
   Font name_font = load_name_font();
   const std::string nickname =
       read_nickname(name_font, argc > 1 ? argv[1] : nullptr);
@@ -168,6 +189,7 @@ int main(int argc, char *argv[]) {
           game = {};
           selected_x = -1;
           status = "Match started";
+          if (sounds.loaded) PlaySound(sounds.match_start);
         } else if (line.starts_with("GAME_STATE ")) {
           if (!parseGameState(line.substr(11), game)) {
             status = "Invalid game state";
@@ -176,10 +198,25 @@ int main(int argc, char *argv[]) {
           StopMusicStream(music);
           match_active = false;
           ready_sent = false;
-          status = line == "MATCH_ABORTED" ? "Opponent disconnected"
-                   : line.substr(10) == std::to_string(lobby.playerId)
-                       ? "You won!"
-                       : "You lost.";
+          if (line == "MATCH_ABORTED") {
+            status = "Opponent disconnected";
+            if (sounds.loaded) PlaySound(sounds.abort);
+          } else {
+            bool won = line.substr(10) == std::to_string(lobby.playerId);
+            status = won ? "You won!" : "You lost.";
+            if (sounds.loaded) PlaySound(won ? sounds.victory : sounds.defeat);
+          }
+        } else if (line.rfind("OK ", 0) == 0) {
+          status = formatServerResponse(line);
+          if (sounds.loaded) {
+            if (line.find("MOVE") != std::string::npos) PlaySound(sounds.move);
+            else if (line.find("ATTACK") != std::string::npos) PlaySound(sounds.attack);
+            else if (line.find("END_TURN") != std::string::npos) PlaySound(sounds.end_turn);
+            else if (line.find("READY") != std::string::npos) PlaySound(sounds.ready);
+          }
+        } else if (line.rfind("ERR_", 0) == 0) {
+          status = formatServerResponse(line);
+          if (sounds.loaded) PlaySound(sounds.error);
         } else {
           status = formatServerResponse(line);
         }
@@ -188,10 +225,12 @@ int main(int argc, char *argv[]) {
     const bool online = client_socket != INVALID_SOCKET;
     if (online && !match_active && lobby.playerId && !ready_sent &&
         IsKeyPressed(KEY_R)) {
+      if (sounds.loaded) PlaySound(sounds.click);
       ready_sent = send_command("READY");
     }
     if (online && match_active && IsKeyPressed(KEY_T) &&
         validateBattleCommand("END_TURN", lobby, game, match_active, status)) {
+      if (sounds.loaded) PlaySound(sounds.click);
       send_command("END_TURN");
     }
 
@@ -209,6 +248,7 @@ int main(int argc, char *argv[]) {
         const std::string command =
             action + std::to_string(x) + " " + std::to_string(y);
         if (validateBattleCommand(command, lobby, game, match_active, status)) {
+          if (sounds.loaded) PlaySound(sounds.click);
           send_command(command);
         }
       }
@@ -284,6 +324,20 @@ int main(int argc, char *argv[]) {
   if (network_started) {
     cleanup_client_network();
   }
+
+  if (sounds.loaded) {
+    UnloadSound(sounds.click);
+    UnloadSound(sounds.move);
+    UnloadSound(sounds.attack);
+    UnloadSound(sounds.end_turn);
+    UnloadSound(sounds.ready);
+    UnloadSound(sounds.match_start);
+    UnloadSound(sounds.victory);
+    UnloadSound(sounds.defeat);
+    UnloadSound(sounds.abort);
+    UnloadSound(sounds.error);
+  }
+
   if (name_font.texture.id != GetFontDefault().texture.id) {
     UnloadFont(name_font);
   }
